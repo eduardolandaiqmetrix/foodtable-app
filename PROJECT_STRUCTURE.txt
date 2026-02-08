@@ -1,0 +1,112 @@
+📁 foodtable/
+│
+├── 📄 START_HERE.md                     ⭐ READ THIS FIRST! Quick start guide
+├── 📄 README.md                         Complete documentation
+├── 📄 SETUP.md                          Alternative setup instructions
+├── 📄 docker-compose.yml                PostgreSQL database setup
+├── 🔧 start.sh                          Automated setup script (requires Docker)
+│
+├── 📁 backend/                          NestJS Backend API
+│   ├── 📁 prisma/
+│   │   ├── schema.prisma               ✅ Database schema (all models)
+│   │   └── seed.ts                     ✅ Test data (restaurant, menu, users)
+│   │
+│   ├── 📁 src/
+│   │   ├── 📁 auth/                    ✅ JWT authentication
+│   │   │   ├── auth.controller.ts      Login endpoint
+│   │   │   ├── auth.service.ts         Auth logic
+│   │   │   ├── jwt.strategy.ts         JWT validation
+│   │   │   └── jwt-auth.guard.ts       Protected route guard
+│   │   │
+│   │   ├── 📁 admin/                   ✅ Admin CRUD operations
+│   │   │   ├── admin.controller.ts     Menu/category/table management
+│   │   │   └── admin.service.ts        Admin business logic
+│   │   │
+│   │   ├── 📁 kitchen/                 ✅ Kitchen display
+│   │   │   ├── kitchen.controller.ts   Active orders endpoint
+│   │   │   └── kitchen.service.ts      Kitchen logic
+│   │   │
+│   │   ├── 📁 menu/                    ✅ Public menu API
+│   │   │   ├── menu.controller.ts      Menu & QR validation
+│   │   │   └── menu.service.ts         Menu logic
+│   │   │
+│   │   ├── 📁 order/                   ✅ Order management
+│   │   │   ├── order.controller.ts     Order endpoints
+│   │   │   ├── order.service.ts        Order logic & calculations
+│   │   │   └── order.gateway.ts        Socket.IO real-time updates
+│   │   │
+│   │   ├── 📁 payment/                 ✅ Stripe integration
+│   │   │   ├── payment.controller.ts   Checkout & webhooks
+│   │   │   └── payment.service.ts      Stripe API logic
+│   │   │
+│   │   ├── 📁 prisma/                  ✅ Prisma service
+│   │   │   ├── prisma.service.ts       Database connection
+│   │   │   └── prisma.module.ts        Global Prisma module
+│   │   │
+│   │   ├── app.module.ts               Main app module
+│   │   └── main.ts                     Backend entry point
+│   │
+│   ├── .env                            ✅ Environment variables (pre-configured)
+│   ├── .env.example                    Environment template
+│   ├── package.json                    ✅ Dependencies (installed)
+│   ├── tsconfig.json                   TypeScript config
+│   └── nest-cli.json                   NestJS config
+│
+└── 📁 frontend/                         Next.js Frontend
+    ├── 📁 src/
+    │   ├── 📁 app/
+    │   │   ├── 📁 admin/               ✅ Admin Dashboard
+    │   │   │   ├── layout.tsx          Admin navigation
+    │   │   │   ├── page.tsx            Dashboard home
+    │   │   │   └── tables/
+    │   │   │       └── page.tsx        Table & QR management
+    │   │   │
+    │   │   ├── 📁 kitchen/             ✅ Kitchen Display System
+    │   │   │   ├── layout.tsx          Kitchen navigation
+    │   │   │   └── page.tsx            Live orders with Socket.IO
+    │   │   │
+    │   │   ├── 📁 r/                   ✅ Customer QR Flow
+    │   │   │   └── [restaurantId]/
+    │   │   │       ├── 📁 t/[qrToken]/ QR code validation
+    │   │   │       ├── 📁 menu/        Menu browsing
+    │   │   │       ├── 📁 cart/        Shopping cart
+    │   │   │       └── 📁 order/       Order status & payment
+    │   │   │
+    │   │   ├── 📁 login/               ✅ Staff login
+    │   │   │   └── page.tsx            Login form
+    │   │   │
+    │   │   ├── layout.tsx              Root layout with React Query
+    │   │   ├── page.tsx                Home page
+    │   │   └── globals.css             Global styles
+    │   │
+    │   ├── 📁 lib/
+    │   │   └── api.ts                  ✅ Axios instance with auth
+    │   │
+    │   └── 📁 store/                   ✅ Zustand state management
+    │       ├── authStore.ts            User authentication state
+    │       ├── cartStore.ts            Shopping cart state
+    │       └── sessionStore.ts         QR session state
+    │
+    ├── .env.local                      ✅ Environment variables
+    ├── package.json                    ✅ Dependencies (installed)
+    ├── tsconfig.json                   TypeScript config
+    ├── next.config.js                  Next.js config
+    ├── tailwind.config.js              Tailwind CSS config
+    └── postcss.config.js               PostCSS config
+
+
+🎯 TO GET STARTED:
+1. Read START_HERE.md
+2. Start PostgreSQL (Docker recommended)
+3. Run migrations: cd backend && npx prisma migrate dev
+4. Seed database: npm run prisma:seed
+5. Start backend: npm run start:dev
+6. Start frontend: cd ../frontend && npm run dev
+7. Visit http://localhost:3000
+
+🔑 TEST CREDENTIALS:
+- Admin: admin@restaurant.com / password123
+- Kitchen: kitchen@restaurant.com / password123
+- Staff: staff@restaurant.com / password123
+
+✨ ALL CODE IS COMPLETE AND READY TO RUN! ✨

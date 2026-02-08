@@ -1,0 +1,497 @@
+// This is your Prisma schema file
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserRole {
+  SUPER_ADMIN
+  USER
+}
+
+enum Permission {
+  // Restaurant Management
+  CREATE_RESTAURANT
+  EDIT_RESTAURANT
+  DELETE_RESTAURANT
+  VIEW_RESTAURANT
+  
+  // User Management
+  CREATE_USER
+  EDIT_USER
+  DELETE_USER
+  VIEW_USERS
+  MANAGE_PERMISSIONS
+  
+  // Menu Management
+  CREATE_MENU_CATEGORY
+  EDIT_MENU_CATEGORY
+  DELETE_MENU_CATEGORY
+  VIEW_MENU_CATEGORIES
+  
+  CREATE_MENU_ITEM
+  EDIT_MENU_ITEM
+  DELETE_MENU_ITEM
+  VIEW_MENU_ITEMS
+  
+  CREATE_SUB_MENU_ITEM
+  EDIT_SUB_MENU_ITEM
+  DELETE_SUB_MENU_ITEM
+  VIEW_SUB_MENU_ITEMS
+  
+  // Tax Management
+  CREATE_TAX
+  EDIT_TAX
+  DELETE_TAX
+  VIEW_TAXES
+  
+  // Table Management
+  CREATE_TABLE
+  EDIT_TABLE
+  DELETE_TABLE
+  VIEW_TABLES
+  
+  // Order Management
+  VIEW_ORDERS
+  EDIT_ORDER
+  CANCEL_ORDER
+  MANAGE_ORDER_STATUS
+  
+  // Kitchen
+  VIEW_KITCHEN
+  UPDATE_KITCHEN_STATUS
+  
+  // Payment Management
+  VIEW_PAYMENTS
+  PROCESS_PAYMENT
+  REFUND_PAYMENT
+  
+  // Analytics & Reports
+  VIEW_ANALYTICS
+  EXPORT_REPORTS
+  
+  // Settings
+  EDIT_THEME
+  EDIT_SETTINGS
+  
+  // Notifications
+  RECEIVE_STAFF_CALL_NOTIFICATIONS
+  
+  // Granular Order Notifications
+  RECEIVE_ORDER_CREATED_NOTIFICATIONS
+  RECEIVE_ORDER_READY_NOTIFICATIONS
+  RECEIVE_ORDER_CANCELLED_NOTIFICATIONS
+  RECEIVE_ORDER_PAID_NOTIFICATIONS
+}
+
+enum OrderStatus {
+  PENDING
+  PREPARING
+  READY
+  SERVED
+  CLOSED
+  CANCELLED
+}
+
+enum PaymentMethod {
+  CASH
+  CARD
+  STRIPE
+}
+
+enum PreparationSpeed {
+  FAST
+  MEDIUM
+  SLOW
+}
+
+enum CellType {
+  EMPTY
+  TABLE
+  WALL
+  DOOR
+}
+
+model Restaurant {
+  id                    String         @id @default(uuid())
+  name                  String
+  slug                  String         @unique
+  logoUrl               String?
+  stripeAccountId       String?
+  stripePublishableKey  String?        // Encrypted Stripe publishable key
+  stripeSecretKey       String?        // Encrypted Stripe secret key
+  primaryColor          String         @default("#2563eb")   // Default blue
+  secondaryColor        String         @default("#7c3aed")   // Default purple
+  accentColor           String         @default("#059669")   // Default green
+  errorColor            String         @default("#dc2626")   // Default red
+  warningColor          String         @default("#f59e0b")   // Default orange
+  infoColor             String         @default("#3b82f6")   // Default blue
+  successColor          String         @default("#10b981")   // Default green
+  backgroundColor       String         @default("#ffffff")   // Default white
+  surfaceColor          String         @default("#f9fafb")   // Default gray
+  fontFamily            String         @default("Roboto, Arial, sans-serif")
+  fontSize              Int            @default(14)
+  h1Size                Int            @default(32)
+  h2Size                Int            @default(28)
+  h3Size                Int            @default(24)
+  borderRadius          Int            @default(8)
+  elevation             Int            @default(2)
+  borderWidth           Int            @default(1)
+  borderColor           String         @default("#e5e7eb")
+  warningThreshold1     Int            @default(5)           // First warning threshold in minutes
+  warningThreshold2     Int            @default(10)          // Second warning threshold in minutes
+  warningThreshold3     Int            @default(15)          // Third warning threshold in minutes
+  defaultLanguage       String         @default("en")        // Default language for customer views (en, es, fr, ja)
+  tipsEnabled           Boolean        @default(true)        // Whether tips are enabled for this restaurant
+  layoutGridWidth       Int            @default(10)          // Grid width for table layout
+  layoutGridHeight      Int            @default(8)           // Grid height for table layout
+  createdAt             DateTime       @default(now())
+  updatedAt             DateTime       @updatedAt
+  
+  tables              Table[]
+  menuCategories      MenuCategory[]
+  menuItems           MenuItem[]
+  subMenuItems        SubMenuItem[]
+  menuItemTypes       MenuItemType[]
+  taxes               Tax[]
+  orders              Order[]
+  users               User[]
+  fees                Fee[]
+  layoutCells         LayoutCell[]
+  
+  @@map("restaurants")
+}
+
+model LayoutCell {
+  id             String      @id @default(uuid())
+  restaurantId   String
+  gridX          Int
+  gridY          Int
+  cellType       CellType    @default(EMPTY)
+  tableId        String?
+  orientation    String?     // For walls/doors: "horizontal", "vertical", "top-left", "top-right", etc.
+  createdAt      DateTime    @default(now())
+  updatedAt      DateTime    @updatedAt
+  
+  restaurant     Restaurant  @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+  table          Table?      @relation(fields: [tableId], references: [id], onDelete: SetNull)
+  
+  @@unique([restaurantId, gridX, gridY])
+  @@map("layout_cells")
+}
+
+model Table {
+  id             String        @id @default(uuid())
+  restaurantId   String
+  tableNumber    String
+  qrToken        String        @unique
+  gridX          Int?                              // X position in layout grid
+  gridY          Int?                              // Y position in layout grid
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+  
+  restaurant     Restaurant    @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+  orders         Order[]
+  layoutCells    LayoutCell[]
+  
+  @@unique([restaurantId, tableNumber])
+  @@map("tables")
+}
+
+model MenuCategory {
+  id             String      @id @default(uuid())
+  restaurantId   String
+  name           String
+  description    String?
+  displayOrder   Int         @default(0)
+  isActive       Boolean     @default(true)
+  createdAt      DateTime    @default(now())
+  updatedAt      DateTime    @updatedAt
+  
+  restaurant     Restaurant  @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+  menuItems      MenuItem[]
+  
+  @@map("menu_categories")
+}
+
+model MenuItem {
+  id                String            @id @default(uuid())
+  restaurantId      String
+  categoryId        String
+  name              String
+  description       String?
+  price             Decimal           @db.Decimal(10, 2)
+  imageUrl          String?
+  stockQuantity     Int?
+  isAvailable       Boolean           @default(true)
+  isFeatured        Boolean           @default(false)
+  preparationSpeed  PreparationSpeed?
+  createdAt         DateTime          @default(now())
+  updatedAt         DateTime          @updatedAt
+  
+  restaurant        Restaurant              @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+  category          MenuCategory            @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+  taxes             MenuItemTax[]
+  orderItems        OrderItem[]
+  subMenuItems      MenuItemSubMenuItem[]   // Available sub-items for this menu item
+  types             MenuItemTypeAssignment[] // Type tags for this menu item (e.g., vegan, alcoholic)
+  
+  @@map("menu_items")
+}
+
+model MenuItemType {
+  id             String                     @id @default(uuid())
+  restaurantId   String
+  name           String                     // Internal name (e.g., "vegan", "alcoholic")
+  label          String                     // Display label (e.g., "Vegan", "Alcoholic")
+  icon           String?                    // Material UI icon name (e.g., "Eco", "LocalBar")
+  color          String?                    // Hex color for the tag
+  createdAt      DateTime                   @default(now())
+  updatedAt      DateTime                   @updatedAt
+  
+  restaurant     Restaurant                 @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+  menuItems      MenuItemTypeAssignment[]
+  
+  @@unique([restaurantId, name])
+  @@map("menu_item_types")
+}
+
+model MenuItemTypeAssignment {
+  id             String         @id @default(uuid())
+  menuItemId     String
+  typeId         String
+  createdAt      DateTime       @default(now())
+  
+  menuItem       MenuItem       @relation(fields: [menuItemId], references: [id], onDelete: Cascade)
+  type           MenuItemType   @relation(fields: [typeId], references: [id], onDelete: Cascade)
+  
+  @@unique([menuItemId, typeId])
+  @@map("menu_item_type_assignments")
+}
+
+model SubMenuItem {
+  id             String                  @id @default(uuid())
+  restaurantId   String
+  name           String
+  description    String?
+  price          Decimal                 @db.Decimal(10, 2)
+  isAvailable    Boolean                 @default(true)
+  createdAt      DateTime                @default(now())
+  updatedAt      DateTime                @updatedAt
+  
+  restaurant     Restaurant              @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+  menuItems      MenuItemSubMenuItem[]   // Menu items that can have this sub-item
+  orderItems     OrderItemSubMenuItem[]  // Order items that selected this sub-item
+  taxes          SubMenuItemTax[]        // Taxes applicable to this sub-item
+  
+  @@map("sub_menu_items")
+}
+
+model MenuItemSubMenuItem {
+  id             String       @id @default(uuid())
+  menuItemId     String
+  subMenuItemId  String
+  isRequired     Boolean      @default(false)
+  displayOrder   Int          @default(0)
+  createdAt      DateTime     @default(now())
+  
+  menuItem       MenuItem     @relation(fields: [menuItemId], references: [id], onDelete: Cascade)
+  subMenuItem    SubMenuItem  @relation(fields: [subMenuItemId], references: [id], onDelete: Cascade)
+  
+  @@unique([menuItemId, subMenuItemId])
+  @@map("menu_item_sub_menu_items")
+}
+
+model Tax {
+  id             String           @id @default(uuid())
+  restaurantId   String
+  name           String
+  rate           Decimal          @db.Decimal(5, 2)
+  isInclusive    Boolean          @default(false)
+  isActive       Boolean          @default(true)
+  createdAt      DateTime         @default(now())
+  updatedAt      DateTime         @updatedAt
+  
+  restaurant     Restaurant       @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+  menuItems      MenuItemTax[]
+  subMenuItems   SubMenuItemTax[]
+  orderItemTaxes OrderItemTax[]
+  fees           FeeTax[]
+  
+  @@map("taxes")
+}
+
+model MenuItemTax {
+  menuItemId     String
+  taxId          String
+  
+  menuItem       MenuItem       @relation(fields: [menuItemId], references: [id], onDelete: Cascade)
+  tax            Tax            @relation(fields: [taxId], references: [id], onDelete: Cascade)
+  
+  @@id([menuItemId, taxId])
+  @@map("menu_item_taxes")
+}
+
+model SubMenuItemTax {
+  subMenuItemId  String
+  taxId          String
+  
+  subMenuItem    SubMenuItem    @relation(fields: [subMenuItemId], references: [id], onDelete: Cascade)
+  tax            Tax            @relation(fields: [taxId], references: [id], onDelete: Cascade)
+  
+  @@id([subMenuItemId, taxId])
+  @@map("sub_menu_item_taxes")
+}
+
+model Order {
+  id                  String         @id @default(uuid())
+  restaurantId        String
+  tableId             String
+  customerName        String?        // Optional customer name
+  assignedToUserId    String?        // Staff/Admin assigned to this order
+  status              OrderStatus    @default(PENDING)
+  subtotal            Decimal        @default(0) @db.Decimal(10, 2)
+  taxTotal            Decimal        @default(0) @db.Decimal(10, 2)
+  tipAmount           Decimal        @default(0) @db.Decimal(10, 2)
+  total               Decimal        @default(0) @db.Decimal(10, 2)
+  paid                Boolean        @default(false)
+  paymentMethod       PaymentMethod?
+  stripeSessionId     String?
+  stripePaymentIntentId String?
+  preparedAt          DateTime?
+  readyAt             DateTime?
+  createdAt           DateTime       @default(now())
+  updatedAt           DateTime       @updatedAt
+  
+  restaurant     Restaurant     @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+  table          Table          @relation(fields: [tableId], references: [id], onDelete: Cascade)
+  assignedToUser User?          @relation(fields: [assignedToUserId], references: [id], onDelete: SetNull)
+  orderItems     OrderItem[]
+  
+  @@map("orders")
+}
+
+model OrderItem {
+  id             String                 @id @default(uuid())
+  orderId        String
+  menuItemId     String
+  quantity       Int
+  itemPrice      Decimal                @db.Decimal(10, 2)
+  notes          String?
+  allergies      String?
+  subtotal       Decimal                @db.Decimal(10, 2)
+  taxTotal       Decimal                @db.Decimal(10, 2)
+  total          Decimal                @db.Decimal(10, 2)
+  createdAt      DateTime               @default(now())
+  
+  order          Order                  @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  menuItem       MenuItem               @relation(fields: [menuItemId], references: [id], onDelete: Restrict)
+  taxes          OrderItemTax[]
+  subMenuItems   OrderItemSubMenuItem[] // Selected sub-items for this order item
+  
+  @@map("order_items")
+}
+
+model OrderItemSubMenuItem {
+  id             String       @id @default(uuid())
+  orderItemId    String
+  subMenuItemId  String
+  quantity       Int          @default(1)
+  price          Decimal      @db.Decimal(10, 2)
+  subMenuItemName String      // Store name for historical record
+  createdAt      DateTime     @default(now())
+  
+  orderItem      OrderItem    @relation(fields: [orderItemId], references: [id], onDelete: Cascade)
+  subMenuItem    SubMenuItem  @relation(fields: [subMenuItemId], references: [id], onDelete: Restrict)
+  
+  @@map("order_item_sub_menu_items")
+}
+
+model OrderItemTax {
+  id             String         @id @default(uuid())
+  orderItemId    String
+  taxId          String
+  taxName        String
+  taxRate        Decimal        @db.Decimal(5, 2)
+  isInclusive    Boolean
+  taxAmount      Decimal        @db.Decimal(10, 2)
+  
+  orderItem      OrderItem      @relation(fields: [orderItemId], references: [id], onDelete: Cascade)
+  tax            Tax            @relation(fields: [taxId], references: [id], onDelete: Restrict)
+  
+  @@map("order_item_taxes")
+}
+
+model User {
+  id             String             @id @default(uuid())
+  restaurantId   String?
+  email          String             @unique
+  password       String
+  role           UserRole
+  name           String
+  middleName     String?
+  lastName       String?
+  phoneNumber    String?
+  address        String?
+  addressLine1   String?
+  addressLine2   String?
+  city           String?
+  state          String?
+  country        String?
+  postalCode     String?
+  latitude       Float?
+  longitude      Float?
+  profileImage   String?
+  isActive       Boolean            @default(true)
+  createdAt      DateTime           @default(now())
+  updatedAt      DateTime           @updatedAt
+  
+  restaurant     Restaurant?        @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+  permissions    UserPermission[]
+  assignedOrders Order[]            // Orders assigned to this user
+  
+  @@map("users")
+}
+
+model UserPermission {
+  id             String       @id @default(uuid())
+  userId         String
+  permission     Permission
+  createdAt      DateTime     @default(now())
+  
+  user           User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  @@unique([userId, permission])
+  @@map("user_permissions")
+}
+
+model Fee {
+  id             String      @id @default(uuid())
+  restaurantId   String
+  title          String
+  amount         Decimal     @db.Decimal(10, 2)
+  isActive       Boolean     @default(true)
+  createdAt      DateTime    @default(now())
+  updatedAt      DateTime    @updatedAt
+  
+  restaurant     Restaurant  @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+  feeTaxes       FeeTax[]
+  
+  @@map("fees")
+}
+
+model FeeTax {
+  feeId          String
+  taxId          String
+  
+  fee            Fee         @relation(fields: [feeId], references: [id], onDelete: Cascade)
+  tax            Tax         @relation(fields: [taxId], references: [id], onDelete: Cascade)
+  
+  @@id([feeId, taxId])
+  @@map("fee_taxes")
+}
